@@ -4,3 +4,7 @@ GET {{Playground.Api_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+
+GET {{Playground.Api_HostAddress}}/health
+
+###

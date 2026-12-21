@@ -1,0 +1,47 @@
+# gha-playground
+
+A small ASP.NET Core minimal API used as a playground for GitHub Actions.
+
+## Layout
+
+```
+Playground.slnx                 Solution
+Directory.Build.props           Shared MSBuild settings (NuGet lock files)
+src/Playground.Api/             Minimal API
+tests/Playground.Api.Tests/     xUnit integration tests (WebApplicationFactory)
+```
+
+## Prerequisites
+
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+
+## Run
+
+```sh
+dotnet run --project src/Playground.Api
+```
+
+The API listens on `http://localhost:5031` (or `https://localhost:7162` with `--launch-profile https`).
+
+| Endpoint               | Description                                |
+| ---------------------- | ------------------------------------------ |
+| `GET /health`          | Health check; returns `200` with `Healthy` |
+| `GET /weatherforecast` | Sample data from the project template      |
+| `GET /openapi/v1.json` | OpenAPI document (Development only)        |
+
+`src/Playground.Api/Playground.Api.http` has ready-made requests for the endpoints.
+
+## Test
+
+```sh
+dotnet test Playground.slnx
+```
+
+The tests host the API in memory with `WebApplicationFactory<Program>`, so nothing needs to be running.
+
+## NuGet lock files
+
+Every project has a committed `packages.lock.json`, so restores are reproducible.
+
+- After adding or updating a package, run `dotnet restore` and commit the updated `packages.lock.json`.
+- When `CI=true` (GitHub Actions sets it), restore runs in locked mode and fails if a lock file is out of date.

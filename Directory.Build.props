@@ -1,0 +1,10 @@
+<Project>
+
+  <PropertyGroup>
+    <!-- Generate packages.lock.json for every project so restores are reproducible. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- In CI (GitHub Actions sets CI=true), fail the restore if a lock file is out of date. -->
+    <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
+  </PropertyGroup>
+
+</Project>

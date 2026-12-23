@@ -15,15 +15,23 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  test:
+    # Job-level permissions replace the workflow-level block, so contents: read is repeated here.
+    permissions:
+      contents: read
+      checks: write   # dorny/test-reporter creates a check run per matrix job
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # act's medium runner image has no ICU; GitHub-hosted runners do. ACT=true only under act.
       - name: Install ICU (act only)
         if: ${{ env.ACT }}
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libicu-dev
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
           cache: true
@@ -31,8 +39,55 @@ jobs:
       - run: dotnet restore --locked-mode
       - run: dotnet build --no-restore -c ${{ inputs.configuration || 'Release' }}
       - run: dotnet test --no-build -c ${{ inputs.configuration || 'Release' }} --logger trx --collect:"XPlat Code Coverage"
-      - uses: actions/upload-artifact@v4
+      - name: Test summary
+        if: always()
+        shell: bash
+        run: |
+          shopt -s globstar nullglob
+          files=(**/TestResults/*.trx)
+          {
+            echo "### Test results ($RUNNER_OS)"
+            echo
+            if [ ${#files[@]} -eq 0 ]; then
+              echo "No test results found."
+            else
+              echo "| Project | Total | Passed | Failed | Skipped |"
+              echo "| --- | ---: | ---: | ---: | ---: |"
+              for trx in "${files[@]}"; do
+                project=$(basename "$(dirname "$(dirname "$trx")")")
+                counters=$(grep -o '<Counters [^>]*>' "$trx")
+                get() { echo "$counters" | grep -o " $1=\"[0-9]*\"" | grep -o '[0-9]\+'; }
+                total=$(get total); executed=$(get executed)
+                # Skipped tests aren't in notExecuted; they only show as total minus executed.
+                echo "| $project | $total | $(get passed) | $(get failed) | $((total - executed)) |"
+              done
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish test results
+        # Skipped under act: no real GitHub token to create check runs with.
+        if: ${{ !cancelled() && !env.ACT }}
+        uses: dorny/test-reporter@14de1c42f731ff496d1e7aab59552145f4d84f13 # v3.3.3
+        with:
+          name: Tests (${{ matrix.os }})
+          path: '**/TestResults/*.trx'
+          reporter: dotnet-trx
+          use-actions-summary: 'false'   # create a PR check with annotations, not a job summary
+          fail-on-error: 'false'         # dotnet test already fails the job
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: test-results
+          name: test-results-${{ matrix.os }}
           path: '**/TestResults/**'
+
+  # The ruleset on main requires a check named "build". Matrix jobs report as "test (<os>)",
+  # so this gate turns all of them into one stable check.
+  build:
+    if: always()   # without this, a failed matrix leg makes this job "skipped", which counts as passing
+    needs: [test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail unless every matrix job succeeded
+        if: ${{ needs.test.result != 'success' }}
+        run: |
+          echo "test matrix result: ${{ needs.test.result }}"
+          exit 1

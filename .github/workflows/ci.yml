@@ -25,8 +25,8 @@ jobs:
           cache: true
           cache-dependency-path: '**/packages.lock.json'
       - run: dotnet restore --locked-mode
-      - run: dotnet build --no-restore -c ${{ github.event.inputs.configuration }}
-      - run: dotnet test --no-build -c ${{ github.event.inputs.configuration }} --logger trx --collect:"XPlat Code Coverage"
+      - run: dotnet build --no-restore -c ${{ inputs.configuration || 'Release' }}
+      - run: dotnet test --no-build -c ${{ inputs.configuration || 'Release' }} --logger trx --collect:"XPlat Code Coverage"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

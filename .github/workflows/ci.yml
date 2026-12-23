@@ -15,7 +15,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  build:
+  test:
     # Job-level permissions replace the workflow-level block, so contents: read is repeated here.
     permissions:
       contents: read
@@ -78,3 +78,16 @@ jobs:
         with:
           name: test-results-${{ matrix.os }}
           path: '**/TestResults/**'
+
+  # The ruleset on main requires a check named "build". Matrix jobs report as "test (<os>)",
+  # so this gate turns all of them into one stable check.
+  build:
+    if: always()   # without this, a failed matrix leg makes this job "skipped", which counts as passing
+    needs: [test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail unless every matrix job succeeded
+        if: ${{ needs.test.result != 'success' }}
+        run: |
+          echo "test matrix result: ${{ needs.test.result }}"
+          exit 1

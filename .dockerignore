@@ -1,0 +1,8 @@
+# Only what the Dockerfile copies is allowed in.
+*
+!global.json
+!Directory.Build.props
+!src/
+**/bin/
+**/obj/
+**/*.user

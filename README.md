@@ -9,6 +9,7 @@ Playground.slnx                 Solution
 Directory.Build.props           Shared MSBuild settings (NuGet lock files)
 src/Playground.Api/             Minimal API
 tests/Playground.Api.Tests/     xUnit integration tests (WebApplicationFactory)
+web/                            Static front end (GitHub Pages)
 ```
 
 ## Prerequisites
@@ -38,6 +39,10 @@ dotnet test Playground.slnx
 ```
 
 The tests host the API in memory with `WebApplicationFactory<Program>`, so nothing needs to be running.
+
+## Front end
+
+`web/` is plain HTML, CSS and JavaScript with no build step. Changes merged to `main` are deployed to GitHub Pages by `.github/workflows/pages.yml`. To preview it locally, open `web/index.html` in a browser.
 
 ## NuGet lock files
 

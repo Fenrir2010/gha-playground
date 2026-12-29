@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>gha-playground</title>
+  <meta name="description" content="A small ASP.NET Core API used to learn GitHub Actions.">
+  <link rel="icon" href="data:,">
+  <!-- Relative paths: the site is served from /gha-playground/, not the domain root. -->
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>gha-playground</h1>
+      <p>A small ASP.NET Core API used to learn GitHub Actions. This page is deployed by a workflow in the same repository.</p>
+    </header>
+
+    <section aria-labelledby="release-heading">
+      <h2 id="release-heading">Latest release</h2>
+      <p id="release" aria-live="polite"><a href="https://github.com/Fenrir2010/gha-playground/releases">See all releases on GitHub</a></p>
+    </section>
+
+    <section aria-labelledby="run-heading">
+      <h2 id="run-heading">Run the API</h2>
+      <p>The API isn't hosted anywhere. Run the published image with Docker:</p>
+      <pre tabindex="0"><code>docker run --rm -p 8080:8080 ghcr.io/fenrir2010/gha-playground:latest</code></pre>
+      <p>Then open one of these on your machine:</p>
+      <dl>
+        <div>
+          <dt><a href="http://localhost:8080/health"><code>/health</code></a></dt>
+          <dd>Health check. Returns <code>Healthy</code>.</dd>
+        </div>
+        <div>
+          <dt><a href="http://localhost:8080/weatherforecast"><code>/weatherforecast</code></a></dt>
+          <dd>Five days of made-up weather as JSON.</dd>
+        </div>
+      </dl>
+    </section>
+
+    <footer>
+      <a href="https://github.com/Fenrir2010/gha-playground">Source</a>
+      <a href="https://github.com/Fenrir2010/gha-playground/actions">Workflow runs</a>
+    </footer>
+  </main>
+</body>
+</html>

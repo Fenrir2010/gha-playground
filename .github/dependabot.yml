@@ -4,5 +4,6 @@ updates:
     directory: /
     schedule: { interval: weekly }
   - package-ecosystem: github-actions
-    directory: /
+    # "/" covers workflows only; composite actions have to be listed.
+    directories: [/, /.github/actions/*]
     schedule: { interval: weekly }

@@ -8,9 +8,33 @@ on:
         description: Build configuration, Release or Debug
         type: string
         default: Release
+    outputs:
+      version:
+        description: The tag without its v on a tag, otherwise 0.0.0-ci.<run number>
+        value: ${{ jobs.version.outputs.version }}
 permissions:
   contents: read
 jobs:
+  # A separate job, because each matrix leg would overwrite the other's output.
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - id: version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="0.0.0-ci.$GITHUB_RUN_NUMBER"
+          fi
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag '$GITHUB_REF_NAME' isn't a version like v1.2.3"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Version: $version"
+
   test:
     # Job-level permissions replace the workflow-level block, so contents: read is repeated here.
     permissions:
@@ -23,16 +47,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      # act's medium runner image has no ICU; GitHub-hosted runners do. ACT=true only under act.
-      - name: Install ICU (act only)
-        if: ${{ env.ACT }}
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libicu-dev
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: '**/packages.lock.json'
-      - run: dotnet restore --locked-mode
+      - uses: ./.github/actions/dotnet-setup
       - run: dotnet build --no-restore -c ${{ inputs.configuration }}
       - run: dotnet test --no-build -c ${{ inputs.configuration }} --logger trx --collect:"XPlat Code Coverage"
       - name: Test summary
@@ -68,7 +83,6 @@ jobs:
           path: '**/TestResults/*.trx'
           reporter: dotnet-trx
           use-actions-summary: 'false'   # create a PR check with annotations, not a job summary
-          fail-on-error: 'false'         # dotnet test already fails the job
       - uses: actions/upload-artifact@v7
         # act's artifact server rejects v7 uploads: https://github.com/nektos/act/issues/6022
         if: ${{ always() && !env.ACT }}

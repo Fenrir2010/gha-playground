@@ -83,7 +83,6 @@ jobs:
           path: '**/TestResults/*.trx'
           reporter: dotnet-trx
           use-actions-summary: 'false'   # create a PR check with annotations, not a job summary
-          fail-on-error: 'false'         # dotnet test already fails the job
       - uses: actions/upload-artifact@v7
         # act's artifact server rejects v7 uploads: https://github.com/nektos/act/issues/6022
         if: ${{ always() && !env.ACT }}

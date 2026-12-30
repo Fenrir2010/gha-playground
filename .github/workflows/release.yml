@@ -41,3 +41,35 @@ jobs:
       - run: gh release create ${{ github.ref_name }} --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
+
+  deploy-dev:
+    needs: [test, image]
+    runs-on: ubuntu-latest
+    environment: dev
+    permissions: {}
+    steps:
+      - name: Deploy (echo only)
+        env:
+          VERSION: ${{ needs.test.outputs.version }}
+          DEPLOY_TARGET: ${{ vars.DEPLOY_TARGET }}
+          DEMO_SECRET: ${{ secrets.DEMO_SECRET }}
+        run: |
+          : "${DEPLOY_TARGET:?not set in this environment}" "${DEMO_SECRET:?not set in this environment}"
+          echo "Would deploy $VERSION to $DEPLOY_TARGET"
+          echo "Secret, masked by GitHub: $DEMO_SECRET"
+
+  deploy-prod:
+    needs: [test, deploy-dev]
+    runs-on: ubuntu-latest
+    environment: prod   # waits for approval, and only accepts v* tags
+    permissions: {}
+    steps:
+      - name: Deploy (echo only)
+        env:
+          VERSION: ${{ needs.test.outputs.version }}
+          DEPLOY_TARGET: ${{ vars.DEPLOY_TARGET }}
+          DEMO_SECRET: ${{ secrets.DEMO_SECRET }}
+        run: |
+          : "${DEPLOY_TARGET:?not set in this environment}" "${DEMO_SECRET:?not set in this environment}"
+          echo "Would deploy $VERSION to $DEPLOY_TARGET"
+          echo "Secret, masked by GitHub: $DEMO_SECRET"

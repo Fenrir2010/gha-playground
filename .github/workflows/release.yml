@@ -5,7 +5,13 @@ on:
 permissions:
   contents: read
 jobs:
+  test:
+    permissions:
+      contents: read
+      checks: write   # used by _build.yml to publish test results
+    uses: ./.github/workflows/_build.yml
   image:
+    needs: [test]   # nothing is published unless the tests pass
     runs-on: ubuntu-latest
     permissions:
       contents: write

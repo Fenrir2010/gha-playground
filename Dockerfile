@@ -8,7 +8,9 @@ COPY src/Playground.Api/Playground.Api.csproj src/Playground.Api/packages.lock.j
 RUN dotnet restore src/Playground.Api --locked-mode
 
 COPY src/ src/
-RUN dotnet publish src/Playground.Api --no-restore -c Release -o /app -p:UseAppHost=false
+# Set by release.yml. Declared after the restore so a new version doesn't repeat it.
+ARG VERSION=0.0.0-local
+RUN dotnet publish src/Playground.Api --no-restore -c Release -o /app -p:UseAppHost=false -p:Version=$VERSION
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app

@@ -1,0 +1,18 @@
+# Check out the repo first: a local action is read from the working copy.
+name: dotnet-setup
+description: Install the SDK from global.json, set up the NuGet cache and restore in locked mode
+runs:
+  using: composite
+  steps:
+    # act's medium runner image has no ICU; GitHub-hosted runners do. ACT=true only under act.
+    - name: Install ICU (act only)
+      if: ${{ env.ACT }}
+      shell: bash
+      run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libicu-dev
+    - uses: actions/setup-dotnet@v6
+      with:
+        global-json-file: global.json
+        cache: true
+        cache-dependency-path: '**/packages.lock.json'
+    - run: dotnet restore --locked-mode
+      shell: bash

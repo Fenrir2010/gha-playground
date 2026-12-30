@@ -38,7 +38,8 @@ jobs:
           build-args: VERSION=${{ needs.test.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - run: gh release create ${{ github.ref_name }} --generate-notes
+      # The release already exists if it was created in the web interface.
+      - run: gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
 
@@ -62,8 +63,16 @@ jobs:
     needs: [test, deploy-dev]
     runs-on: ubuntu-latest
     environment: prod   # waits for approval, and only accepts v* tags
-    permissions: {}
+    permissions:
+      id-token: write   # lets the job prove its identity to Azure, so no password is stored
     steps:
+      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Check access to the resource group
+        run: az group show --name rg-gha-playground --query "{name:name, location:location, state:properties.provisioningState}" --output table
       - name: Deploy (echo only)
         env:
           VERSION: ${{ needs.test.outputs.version }}
